@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "package": "com.divinitysreach.aimlock.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "EntityTurnMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

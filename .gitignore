@@ -1,0 +1,29 @@
+
+# Bulk-upload defaults
+.env
+.env.*
+!.env.example
+!.env.sample
+*.pem
+*.key
+node_modules/
+.venv/
+venv/
+__pycache__/
+.DS_Store
+
+# Build output and IDE files
+build/
+.gradle/
+.gradle-bootstrap/
+target/
+out/
+run/
+.idea/
+.vscode/
+*.iml
+*.class
+*.log
+local.properties
+.DS_Store
+Thumbs.db

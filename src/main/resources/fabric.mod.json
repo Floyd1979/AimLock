@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "aimlock",
+  "version": "${version}",
+  "name": "Aim Lock",
+  "description": "Toggle that locks your crosshair onto an exact saved spot. Default keys: J toggle, H save the spot your crosshair is on, K auto right-click (works unfocused, keeps the held hotbar slot refilled). /aimlock [on|off|set|set <x> <y> <z>|click].",
+  "authors": ["Floyd79"],
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.divinitysreach.aimlock.AimLockClient"
+    ]
+  },
+  "mixins": [
+    "aimlock.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "26.3",
+    "fabric-api": "*"
+  }
+}
