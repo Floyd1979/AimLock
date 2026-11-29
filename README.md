@@ -10,6 +10,7 @@ Made by Floyd79.
 - **Save a spot:** look at any block and press a key to save the exact point your crosshair is touching. The spot is saved to `config/aimlock.properties`, so it stays after a restart.
 - **Auto right-click:** holds right-click every tick. It keeps working when you tab out of the game, and turns off "Pause on Lost Focus" while it runs. Your setting goes back to how it was when you turn it off.
 - **Hotbar refill:** while auto right-click is on, the selected hotbar slot is topped back up to a full stack from the rest of your inventory. It keeps refilling after the slot runs out, as long as you have more of the same item.
+- **Pickup filter:** while auto right-click is on, anything you pick up that doesn't match the selected hotbar item is thrown back out. Items you already had when you turned it on are never thrown; if one of those stacks grows, only the extra is thrown.
 
 ## Keys
 

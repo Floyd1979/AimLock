@@ -54,6 +54,10 @@ public class AimLockClient implements ClientModInitializer {
     private static ItemStack refillItem = ItemStack.EMPTY;
     private static int refillCooldown = 0;
 
+    /** Inventory as it was when auto right-click turned on (menu slots 9-44), so items you already had are never thrown. */
+    private static final ItemStack[] startInv = new ItemStack[InventoryMenu.USE_ROW_SLOT_END];
+    private static int throwCooldown = 0;
+
     private static KeyMapping toggleKey;
     private static KeyMapping saveKey;
     private static KeyMapping clickKey;
@@ -76,6 +80,7 @@ public class AimLockClient implements ClientModInitializer {
             client.options.pauseOnLostFocus = false;
             client.options.keyUse.setDown(true);
             refillHotbar(client);
+            throwPickups(client);
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -171,12 +176,48 @@ public class AimLockClient implements ClientModInitializer {
         refillCooldown = 4;
     }
 
+    /**
+     * Throws out anything picked up since auto right-click started that doesn't match the selected hotbar item.
+     * Stacks you already had stay; if one of them grows, only the extra is thrown.
+     */
+    private static void throwPickups(Minecraft mc) {
+        LocalPlayer p = mc.player;
+        if (p == null || mc.gameMode == null || refillItem.isEmpty()) return;
+        if (throwCooldown > 0) { throwCooldown--; return; }
+        InventoryMenu menu = p.inventoryMenu;
+        if (mc.gui.screen() != null || p.containerMenu != menu || !menu.getCarried().isEmpty()) return;
+
+        for (int i = InventoryMenu.INV_SLOT_START; i < InventoryMenu.USE_ROW_SLOT_END; i++) {
+            ItemStack now = menu.slots.get(i).getItem();
+            if (now.isEmpty() || ItemStack.isSameItemSameComponents(now, refillItem)) continue;
+            ItemStack before = startInv[i] == null ? ItemStack.EMPTY : startInv[i];
+            if (ItemStack.isSameItemSameComponents(now, before)) {
+                if (now.getCount() <= before.getCount()) continue;
+                mc.gameMode.handleContainerInput(menu.containerId, i, 0, ContainerInput.THROW, p); // one item
+            } else {
+                mc.gameMode.handleContainerInput(menu.containerId, i, 1, ContainerInput.THROW, p); // whole stack
+            }
+            throwCooldown = 2;
+            return;
+        }
+    }
+
+    private static void snapshotInventory(LocalPlayer p) {
+        for (int i = 0; i < startInv.length; i++) startInv[i] = null;
+        if (p == null) return;
+        for (int i = InventoryMenu.INV_SLOT_START; i < InventoryMenu.USE_ROW_SLOT_END; i++) {
+            startInv[i] = p.inventoryMenu.slots.get(i).getItem().copy();
+        }
+    }
+
     public static void setAutoClick(boolean on) {
         Minecraft mc = Minecraft.getInstance();
         if (on == autoClick) return;
         autoClick = on;
         refillItem = ItemStack.EMPTY;
         refillCooldown = 0;
+        throwCooldown = 0;
+        snapshotInventory(on ? mc.player : null);
         if (on) {
             savedPauseOnLostFocus = mc.options.pauseOnLostFocus;
             mc.options.pauseOnLostFocus = false;
