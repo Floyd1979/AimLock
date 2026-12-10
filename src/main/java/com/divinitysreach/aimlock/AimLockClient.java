@@ -38,6 +38,10 @@ public class AimLockClient implements ClientModInitializer {
     /** Read by the mixin every frame. */
     public static volatile boolean locked = false;
 
+    /** True: hold the direction you were facing when the lock started. False: keep pointing at the saved spot. */
+    private static boolean directionMode = false;
+    private static float lockYaw, lockPitch;
+
     /*
      * Default: the exact point the crosshair hit in the screenshot. Standing at 68816.300 73 -69462.700,
      * facing -74.2 / -78.2, the look ray hits the underside of the iron trapdoor at 68816 75 -69463 here.
@@ -61,6 +65,7 @@ public class AimLockClient implements ClientModInitializer {
     private static KeyMapping toggleKey;
     private static KeyMapping saveKey;
     private static KeyMapping clickKey;
+    private static KeyMapping directionKey;
 
     @Override
     public void onInitializeClient() {
@@ -72,6 +77,8 @@ public class AimLockClient implements ClientModInitializer {
             "key.aimlock.save", InputConstants.KEY_H, KeyMapping.Category.MISC));
         clickKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
             "key.aimlock.click", InputConstants.KEY_K, KeyMapping.Category.MISC));
+        directionKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+            "key.aimlock.direction", InputConstants.KEY_G, KeyMapping.Category.MISC));
 
         // Runs before vanilla reads the keys this tick, so the held right-click is seen even when unfocused.
         ClientTickEvents.START_CLIENT_TICK.register(client -> {
@@ -85,6 +92,7 @@ public class AimLockClient implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (toggleKey.consumeClick()) setLocked(!locked);
+            while (directionKey.consumeClick()) toggleDirectionLock();
             while (saveKey.consumeClick()) saveCrosshairPoint();
             while (clickKey.consumeClick()) setAutoClick(!autoClick);
             if (locked) apply(client.player);
@@ -96,6 +104,7 @@ public class AimLockClient implements ClientModInitializer {
                 .then(ClientCommands.literal("on").executes(ctx -> { setLocked(true); return 1; }))
                 .then(ClientCommands.literal("off").executes(ctx -> { setLocked(false); return 1; }))
                 .then(ClientCommands.literal("toggle").executes(ctx -> { setLocked(!locked); return 1; }))
+                .then(ClientCommands.literal("direction").executes(ctx -> { toggleDirectionLock(); return 1; }))
                 .then(ClientCommands.literal("click")
                     .executes(ctx -> { setAutoClick(!autoClick); return 1; })
                     .then(ClientCommands.literal("on").executes(ctx -> { setAutoClick(true); return 1; }))
@@ -119,10 +128,15 @@ public class AimLockClient implements ClientModInitializer {
     /** Points the crosshair straight at the saved point from wherever the player's eyes are. */
     private static void apply(LocalPlayer p) {
         if (p == null) return;
+        if (directionMode) { setRotation(p, lockYaw, lockPitch); return; }
         Vec3 d = target.subtract(p.getEyePosition());
         double horiz = Math.sqrt(d.x * d.x + d.z * d.z);
         float yaw = Mth.wrapDegrees((float) (Math.toDegrees(Math.atan2(d.z, d.x)) - 90.0));
         float pitch = Mth.clamp((float) -Math.toDegrees(Math.atan2(d.y, horiz)), -90f, 90f);
+        setRotation(p, yaw, pitch);
+    }
+
+    private static void setRotation(LocalPlayer p, float yaw, float pitch) {
         p.setYRot(yaw);
         p.setXRot(pitch);
         p.yRotO = yaw;
@@ -130,12 +144,27 @@ public class AimLockClient implements ClientModInitializer {
         p.setYHeadRot(yaw);
     }
 
+    /** Spot lock (J): keeps pointing at the saved spot, even as you move. */
     public static void setLocked(boolean on) {
+        directionMode = false;
         locked = on;
         if (on) apply(Minecraft.getInstance().player);
         msg(Component.literal("Aim lock: ").append(on
             ? Component.literal("ON").withStyle(ChatFormatting.GREEN)
             : Component.literal("OFF").withStyle(ChatFormatting.RED)));
+    }
+
+    /** Direction lock (G): freezes the way you are facing right now, so moving shifts the crosshair with you. */
+    public static void toggleDirectionLock() {
+        LocalPlayer p = Minecraft.getInstance().player;
+        if (locked) { setLocked(false); return; }
+        if (p == null) return;
+        lockYaw = p.getYRot();
+        lockPitch = p.getXRot();
+        directionMode = true;
+        locked = true;
+        msg(Component.literal("Direction lock: ").append(Component.literal("ON").withStyle(ChatFormatting.GREEN))
+            .append(Component.literal(String.format(Locale.ROOT, " (%.1f / %.1f)", lockYaw, lockPitch))));
     }
 
     /**
@@ -246,7 +275,7 @@ public class AimLockClient implements ClientModInitializer {
     private static void setTarget(Vec3 point) {
         target = point;
         save();
-        if (locked) apply(Minecraft.getInstance().player);
+        if (locked && !directionMode) apply(Minecraft.getInstance().player);
         msg(Component.literal("Aim spot saved: " + fmt(target)).withStyle(ChatFormatting.AQUA));
     }
 

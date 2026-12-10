@@ -3,7 +3,7 @@
   "id": "aimlock",
   "version": "${version}",
   "name": "Aim Lock",
-  "description": "Toggle that locks your crosshair onto an exact saved spot. Default keys: J toggle, H save the spot your crosshair is on, K auto right-click (works unfocused, keeps the held hotbar slot refilled, throws out other pickups). /aimlock [on|off|set|set <x> <y> <z>|click].",
+  "description": "Toggle that locks your crosshair onto an exact saved spot. Default keys: J toggle, G lock the direction you are facing, H save the spot your crosshair is on, K auto right-click (works unfocused, keeps the held hotbar slot refilled, throws out other pickups). /aimlock [on|off|direction|set|set <x> <y> <z>|click].",
   "authors": ["Floyd79"],
   "environment": "client",
   "entrypoints": {
